@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Transition-aware evaluation of coastal hypoxia forecasts"
+type: software
+authors:
+  - family-names: "Badpa"
+    given-names: "Reza"
+    affiliation: "School of Marine and Atmospheric Sciences, Stony Brook University"
+  - family-names: "Hamann"
+    given-names: "Hendrik F."
+    affiliation: "School of Marine and Atmospheric Sciences, Stony Brook University"
+  - family-names: "Lwiza"
+    given-names: "Kamazima M. M."
+    affiliation: "School of Marine and Atmospheric Sciences, Stony Brook University"
+version: "1.0.0"
+date-released: "2026-12-18"
+license: MIT

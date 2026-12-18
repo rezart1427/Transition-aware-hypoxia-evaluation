@@ -1,0 +1,16 @@
+# Workstation with one NVIDIA RTX A6000 GPU, Ubuntu 22.04, Python 3.10.20, CUDA 12.1
+numpy==2.2.6
+pandas==2.2.3
+scipy==1.15.3
+scikit-learn==1.7.2
+xgboost==3.2.0
+torch==2.5.1+cu121
+tsai==0.4.1
+fastai==2.8.4
+fastcore==1.8.13
+pytorch-forecasting==1.6.1
+lightning==2.6.1
+torchmetrics==1.8.2
+gsw==3.6.20
+matplotlib==3.10.7
+joblib==1.4.2

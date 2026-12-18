@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+data/*.csv.gz
+data/preprocessing_report.csv
+data/summary.txt
+preds/
+models/
+results/
+hpsearch/
+logs/
+lightning_logs/
