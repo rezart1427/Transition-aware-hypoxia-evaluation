@@ -247,7 +247,7 @@ slightly between machines and library versions.
 
 Reza Badpa, Hendrik F. Hamann, Kamazima M. M. Lwiza
 
-School of Marine and Atmospheric Sciences, Stony Brook University
+School of Marine, Atmospheric, and Sustainability Sciences, Stony Brook University
 
 ## License
 
