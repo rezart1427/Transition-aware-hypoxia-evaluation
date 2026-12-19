@@ -5,6 +5,9 @@ Code for the manuscript
 Badpa, R., Hamann, H. F., Lwiza, K. M. M. Transition-aware evaluation reveals
 state-dependent predictability of coastal hypoxia forecasts.
 
+The version used in the manuscript (v1.0.0) is archived at Zenodo,
+https://doi.org/10.5281/zenodo.25401908.
+
 The code builds the analysis data for the Execution Rocks buoy (EXRX) in western
 Long Island Sound, trains the forecast models of bottom dissolved oxygen, and
 scores them. Forecasts are daily at leads of 1 to 28 days and hourly at leads of
