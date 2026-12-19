@@ -5,13 +5,13 @@ type: software
 authors:
   - family-names: "Badpa"
     given-names: "Reza"
-    affiliation: "School of Marine and Atmospheric Sciences, Stony Brook University"
+    affiliation: "School of Marine, Atmospheric, and Sustainability Sciences, Stony Brook University"
   - family-names: "Hamann"
     given-names: "Hendrik F."
-    affiliation: "School of Marine and Atmospheric Sciences, Stony Brook University"
+    affiliation: "School of Marine, Atmospheric, and Sustainability Sciences, Stony Brook University"
   - family-names: "Lwiza"
     given-names: "Kamazima M. M."
-    affiliation: "School of Marine and Atmospheric Sciences, Stony Brook University"
+    affiliation: "School of Marine, Atmospheric, and Sustainability Sciences, Stony Brook University"
 version: "1.0.0"
 date-released: "2026-12-18"
 license: MIT
