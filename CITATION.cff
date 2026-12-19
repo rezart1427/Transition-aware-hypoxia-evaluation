@@ -12,6 +12,6 @@ authors:
   - family-names: "Lwiza"
     given-names: "Kamazima M. M."
     affiliation: "School of Marine, Atmospheric, and Sustainability Sciences, Stony Brook University"
-version: "1.0.0"
-date-released: "2026-12-18"
+version: "1.0.1"
+date-released: "2026-12-19"
 license: MIT

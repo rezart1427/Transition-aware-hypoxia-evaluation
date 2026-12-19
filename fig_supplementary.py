@@ -31,15 +31,15 @@ def save(fig, name):
 
 
 def s1():
-    """Daily correlation between discharge and bottom DO by lag, before and after
+    """Hourly correlation between discharge and bottom DO by lag, before and after
     removal of monthly means (river_crosscorr_curve.csv)."""
     cc = pd.read_csv(RV / "river_crosscorr_curve.csv")
     fig, ax = plt.subplots(figsize=(FS.WIDTH_FULL, 2.9))
     curves = [("2019-2025 (all)", "2019–2025", "dodgerblue"),
-              ("2019-2022 (training)", "2019–2022", "orangered")]
+              ("2019-2023", "2019–2023", "orangered")]
     for yrs, lab, col in curves:
         for ser, ls, txt in [("raw", "-", "observed"), ("monthly means removed", "--", "monthly means removed")]:
-            x = cc[(cc.years == yrs) & (cc.series == ser)].sort_values("lag_days")
+            x = cc[(cc.years == yrs) & (cc.series == ser)].sort_values("lag_hours")
             ax.plot(x.lag_days, x.r, color=col, linestyle=ls, linewidth=1.0, label=f"{lab}, {txt}")
     ax.axhline(0, color="0.45", linewidth=0.6, linestyle=":", zorder=1)
     for d, lab in [(30, "30 d"), (90, "90 d"), (3118 / 24, "Model lag\n3118 h")]:

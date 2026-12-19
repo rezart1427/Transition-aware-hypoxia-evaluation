@@ -160,53 +160,47 @@ def _r_ci(x, y):
 
 
 def river():
+    """Correlation between hourly bottom DO and lagged hourly discharge. Both series are
+    put on the hourly axis of the DO record, with the gap-filled DO values included, and
+    discharge is lagged inside this record. At a lag of L hours the first L hours of the
+    record have no lagged discharge and are not used."""
     h = D.load("hourly")
     q = pd.read_csv(C.RIVER_FILE, usecols=["time", "discharge"])
     q["time"] = pd.to_datetime(q["time"], utc=True)
     q = q.set_index("time")["discharge"]
-    def anom(x, years):
-        """Monthly means removed (calendar-month means of the given years)."""
-        b = x[x.index.year.isin(years)].dropna()
-        return x - b.groupby(b.index.month).mean().reindex(x.index.month).to_numpy()
+
+    def anom(x):
+        """Calendar-month means of the record removed."""
+        return x - x.groupby(x.index.month).transform("mean")
 
     rows, curves = [], []
-    for label, years in [("2019-2022 (training)", [2019, 2020, 2021, 2022]),
-                         ("2019-2025 (all)", list(range(2019, 2026)))]:
-        do_h = h.loc[h.index.year.isin(years) & ~h["target_filled"], "Bottom_DO"]
-        do_d = do_h.resample("D").mean().dropna()
-        do_d = do_d[do_h.resample("D").count().reindex(do_d.index) >= 18]
-        q_d = q.resample("D").mean()
-        qy = years + [min(years) - 1]   # discharge also from the year before (lags)
-        do_a, q_a = anom(do_d, years), anom(q_d, qy)
-        hourly_series = {"raw": (do_h, q), "monthly means removed": (anom(do_h, years), anom(q, qy))}
-        for kind, xs, qs in [("raw", do_d, q_d), ("monthly means removed", do_a, q_a)]:
-            for lag in range(0, 366):
-                qq = qs.reindex(xs.index - pd.Timedelta(days=lag)).to_numpy()
-                ok = np.isfinite(qq) & np.isfinite(xs.to_numpy())
-                r = np.corrcoef(xs.to_numpy()[ok], qq[ok])[0, 1] if ok.sum() > 30 else np.nan
-                curves.append({"years": label, "series": kind, "lag_days": lag,
-                               "lag_hours": lag * 24, "r": r, "n": int(ok.sum())})
-            # the model lag on the hourly series
-            dh, qh = hourly_series[kind]
+    for label, last in [("2019-2023", 2023), ("2019-2025 (all)", 2025)]:
+        do_h = h.loc[h.index.year <= last, "Bottom_DO"]
+        grid = pd.date_range(do_h.index.min(), do_h.index.max(), freq="h")
+        do_h, q_h = do_h.reindex(grid), q.reindex(grid)
+        for kind, dh, qh in [("raw", do_h, q_h), ("monthly means removed", anom(do_h), anom(q_h))]:
+            a, b = dh.to_numpy(), qh.to_numpy()
+            n = len(a)
+            for lag in range(0, 8761):
+                x, y = a[lag:], b[:n - lag]
+                ok = np.isfinite(x) & np.isfinite(y)
+                curves.append({"years": label, "series": kind, "lag_hours": lag, "lag_days": lag / 24,
+                               "r": np.corrcoef(x[ok], y[ok])[0, 1], "n": int(ok.sum())})
             for lag_h in [0, 720, 2160, C.RIVER_LAG_HOURS]:
-                qq = qh.reindex(dh.index - pd.Timedelta(hours=lag_h)).to_numpy()
-                ok = np.isfinite(qq) & np.isfinite(dh.to_numpy())
-                # effective n from daily means (hourly autocorrelation is close to 1)
-                # the hourly discharge is lagged first and then averaged by day
-                ql = qh.copy()
-                ql.index = ql.index + pd.Timedelta(hours=lag_h)
-                qd = ql.resample("D").mean().reindex(xs.index).to_numpy()
-                okd = np.isfinite(qd) & np.isfinite(xs.to_numpy())
-                r_h = float(np.corrcoef(dh.to_numpy()[ok], qq[ok])[0, 1])
-                # both series on the full calendar-day axis (NaN on days without a pair)
-                full = pd.date_range(xs.index.min(), xs.index.max(), freq="D")
-                r_d, ne, lo, hi, p = _r_ci(
-                    pd.Series(np.where(okd, xs.to_numpy(), np.nan), index=xs.index).reindex(full).to_numpy(),
-                    pd.Series(np.where(okd, qd, np.nan), index=xs.index).reindex(full).to_numpy())
+                x = pd.Series(a[lag_h:], index=grid[lag_h:])
+                y = pd.Series(b[:n - lag_h], index=grid[lag_h:])   # discharge lag_h hours earlier
+                ok = x.notna() & y.notna()
+                r_h = float(np.corrcoef(x[ok], y[ok])[0, 1])
+                # effective n from the daily means of the same pairs (hourly autocorrelation is
+                # close to 1); days with at least 18 pairs, on the full calendar-day axis
+                cnt = ok.resample("D").sum()
+                xd = x.where(ok).resample("D").mean().where(cnt >= 18)
+                yd = y.where(ok).resample("D").mean().where(cnt >= 18)
+                r_d, ne, lo, hi, p = _r_ci(xd.to_numpy(), yd.to_numpy())
                 z, se = np.arctanh(r_h), 1 / np.sqrt(max(ne - 3, 1))
                 rows.append({"years": label, "series": kind, "lag_hours": lag_h,
                              "r_hourly": round(r_h, 3), "n_hours": int(ok.sum()),
-                             "r_daily": round(r_d, 3), "n_days": int(okd.sum()),
+                             "r_daily": round(r_d, 3), "n_days": int((cnt >= 18).sum()),
                              "n_eff": round(ne, 1),
                              "ci_lo": round(float(np.tanh(z - 1.96 * se)), 3),
                              "ci_hi": round(float(np.tanh(z + 1.96 * se)), 3),
@@ -215,17 +209,13 @@ def river():
     t = save(pd.DataFrame(rows), "river_crosscorr_lags")
     print("== DO vs Connecticut River discharge (DO at t, discharge at t - lag)")
     print(t.to_string(index=False))
-    print("\n== strongest correlation (largest |r|) in the original window (0-133 d) and over a full year")
+    print("\n== most negative correlation in the first 4000 h and over a full year")
     for (yrs, kind), g in cv.groupby(["years", "series"], sort=False):
-        w1 = g[g["lag_days"] <= 133]
-        a, b = w1.loc[w1["r"].abs().idxmax()], g.loc[g["r"].abs().idxmax()]
-        neg = g.loc[g["r"].idxmin()]
-        print(f"{yrs:22s} {kind:22s} 0-133 d: r {a.r:+.3f} at {a.lag_days:.0f} d | "
-              f"0-365 d: r {b.r:+.3f} at {b.lag_days:.0f} d | most negative r {neg.r:+.3f} at {neg.lag_days:.0f} d | "
-              f"r at 130 d {g.loc[g.lag_days == 130, 'r'].iloc[0]:+.3f}")
-    g = cv[(cv.years == "2019-2022 (training)")]
-    print("\nr by lag (days), training years:")
-    print(g.pivot(index="lag_days", columns="series", values="r").iloc[::15].round(3).T.to_string())
+        w1 = g[g["lag_hours"] <= 4000]
+        a, b = w1.loc[w1["r"].idxmin()], g.loc[g["r"].idxmin()]
+        print(f"{yrs:16s} {kind:22s} 0-4000 h: r {a.r:+.3f} at {a.lag_hours:.0f} h | "
+              f"0-8760 h: r {b.r:+.3f} at {b.lag_hours:.0f} h | "
+              f"r at {C.RIVER_LAG_HOURS} h {g.loc[g.lag_hours == C.RIVER_LAG_HOURS, 'r'].iloc[0]:+.3f}")
 
 
 # ------------------------------------------------------------------
